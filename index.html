@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZ kvíz pro jednoho hráče</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <p class="eyebrow">Vědomostní hra pro jednoho hráče</p>
+      <h1>AZ kvíz sólo</h1>
+      <p class="intro">
+        Klikni na šestiúhelník, odpověz na otázku a snaž se propojit levou, pravou i spodní stranu trojúhelníku
+        pomocí správně zodpovězených polí.
+      </p>
+      <div class="legend">
+        <span><i class="swatch available"></i> Volné pole</span>
+        <span><i class="swatch correct"></i> Správně</span>
+        <span><i class="swatch wrong"></i> Špatně</span>
+      </div>
+    </section>
+
+    <section class="game-shell">
+      <div id="winBanner" class="win-banner hidden">Jupí! Vyhrál/a jsi!</div>
+
+      <div class="status-panel">
+        <div>
+          <p class="panel-label">Postup</p>
+          <p id="progressText" class="panel-value">0 / 28 zodpovězeno</p>
+        </div>
+        <div>
+          <p class="panel-label">Cíl</p>
+          <p class="panel-value">Propojit levou, pravou a spodní hranu</p>
+        </div>
+        <button id="resetButton" class="reset-button" type="button">Nová hra</button>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" aria-label="Hrací deska AZ kvízu"></div>
+      </div>
+
+      <p id="message" class="message">Vyber libovolné pole a začni hrát.</p>
+    </section>
+
+    <div class="admin-toggle-wrap">
+      <button id="adminToggleButton" class="secondary-button" type="button" aria-expanded="false">
+        Zobrazit administraci
+      </button>
+    </div>
+
+    <section id="adminPanel" class="admin-panel hidden">
+      <div class="admin-header">
+        <div>
+          <p class="panel-label">Administrace otázek</p>
+          <h2>Vlož vlastní sadu otázek</h2>
+        </div>
+        <button id="loadDefaultButton" class="secondary-button" type="button">Načíst ukázkové otázky</button>
+      </div>
+
+      <p class="admin-intro">
+        Každý řádek musí mít tvar <strong>otázka | odpověď 1, odpověď 2</strong>. Potřebuješ alespoň 28 řádků.
+        Po uložení se nová sada použije při další hře.
+      </p>
+
+      <label class="editor-label" for="questionEditor">Editor otázek</label>
+      <textarea id="questionEditor" class="question-editor" spellcheck="false"></textarea>
+
+      <div class="admin-actions">
+        <button id="saveQuestionsButton" class="primary-button" type="button">Uložit otázky</button>
+        <button id="startWithSavedButton" class="secondary-button" type="button">Spustit novou hru s těmito otázkami</button>
+        <button id="copyLinkButton" class="secondary-button" type="button">Kopírovat odkaz s touto sadou</button>
+      </div>
+
+      <label class="editor-label" for="shareLink">Sdílitelný odkaz</label>
+      <input id="shareLink" class="share-link" type="text" readonly>
+
+      <p id="adminMessage" class="admin-message">
+        Ulož si vlastní sadu otázek a hra ji nastaví jako hlavní i do sdíleného odkazu.
+      </p>
+    </section>
+  </main>
+
+  <div id="questionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="questionTitle">
+    <div class="modal-card">
+      <p id="questionCounter" class="question-counter"></p>
+      <h2 id="questionTitle">Otázka</h2>
+      <p id="questionText" class="question-text"></p>
+      <form id="answerForm" class="answer-form">
+        <input id="answerInput" name="answer" type="text" autocomplete="off" placeholder="Napiš odpověď" required>
+        <div class="modal-actions">
+          <button type="submit" class="primary-button">Odeslat odpověď</button>
+          <button id="cancelButton" type="button" class="secondary-button">Zavřít</button>
+        </div>
+      </form>
+      <p class="answer-note">Odpovědi se kontrolují bez rozdílu velkých písmen a diakritiky.</p>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
