@@ -98,16 +98,32 @@ h1 {
 
 .swatch.available { background: var(--available); }
 .swatch.correct { background: var(--correct); }
+.swatch.player-two { background: #e96bb3; }
 .swatch.wrong { background: var(--wrong); }
 
 .game-shell,
-.admin-panel {
+.admin-panel,
+.mode-panel {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: 28px;
   box-shadow: var(--shadow);
   padding: 24px;
   backdrop-filter: blur(10px);
+}
+
+.mode-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.mode-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .admin-panel {
@@ -236,6 +252,7 @@ h1 {
 .hex::before,
 .hex.available::after,
 .hex.correct::after,
+.hex.player-two::after,
 .hex.wrong::after {
   content: "";
   position: absolute;
@@ -250,6 +267,7 @@ h1 {
 
 .hex.available::after,
 .hex.correct::after,
+.hex.player-two::after,
 .hex.wrong::after {
   inset: 1px;
   clip-path: inherit;
@@ -262,12 +280,20 @@ h1 {
   color: #fff7ef;
 }
 
+.hex.player-two {
+  color: #fff7ef;
+}
+
 .hex.wrong {
   color: #25303b;
 }
 
 .hex.correct::after {
   background: var(--correct);
+}
+
+.hex.player-two::after {
+  background: #e96bb3;
 }
 
 .hex.wrong::after {
@@ -395,9 +421,15 @@ h1 {
   }
 
   .game-shell,
-  .admin-panel {
+  .admin-panel,
+  .mode-panel {
     padding: 18px;
     border-radius: 22px;
+  }
+
+  .mode-panel {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .admin-toggle-wrap {

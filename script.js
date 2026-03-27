@@ -40,7 +40,11 @@ const questionTextElement = document.getElementById("questionText");
 const answerFormElement = document.getElementById("answerForm");
 const answerInputElement = document.getElementById("answerInput");
 const messageElement = document.getElementById("message");
-const progressTextElement = document.getElementById("progressText");
+const goalTextElement = document.getElementById("goalText");
+const turnTextElement = document.getElementById("turnText");
+const modeDescriptionElement = document.getElementById("modeDescription");
+const singlePlayerButtonElement = document.getElementById("singlePlayerButton");
+const twoPlayerButtonElement = document.getElementById("twoPlayerButton");
 const resetButtonElement = document.getElementById("resetButton");
 const cancelButtonElement = document.getElementById("cancelButton");
 const winBannerElement = document.getElementById("winBanner");
@@ -59,6 +63,8 @@ let activeCellId = null;
 let questionDeck = [];
 let gameFinished = false;
 let currentQuestionSet = [];
+let gameMode = "single";
+let currentPlayer = 1;
 
 function encodeQuestionSet(questionSet) {
   const json = JSON.stringify(questionSet);
@@ -152,8 +158,8 @@ function getNeighbors(cell) {
     .filter(Boolean);
 }
 
-function hasWinningPath() {
-  const correctCells = cells.filter((cell) => cell.state === "correct");
+function hasWinningPathFor(targetState, edgeChecks) {
+  const correctCells = cells.filter((cell) => cell.state === targetState);
   const visited = new Set();
 
   for (const startCell of correctCells) {
@@ -162,9 +168,7 @@ function hasWinningPath() {
     }
 
     const stack = [startCell];
-    let touchesLeft = false;
-    let touchesRight = false;
-    let touchesBottom = false;
+    const touchedEdges = new Set();
 
     while (stack.length > 0) {
       const current = stack.pop();
@@ -173,18 +177,20 @@ function hasWinningPath() {
       }
 
       visited.add(current.id);
-      touchesLeft ||= isOnLeftEdge(current);
-      touchesRight ||= isOnRightEdge(current);
-      touchesBottom ||= isOnBottomEdge(current);
+      edgeChecks.forEach(({ key, check }) => {
+        if (check(current)) {
+          touchedEdges.add(key);
+        }
+      });
 
       for (const neighbor of getNeighbors(current)) {
-        if (neighbor.state === "correct" && !visited.has(neighbor.id)) {
+        if (neighbor.state === targetState && !visited.has(neighbor.id)) {
           stack.push(neighbor);
         }
       }
     }
 
-    if (touchesLeft && touchesRight && touchesBottom) {
+    if (touchedEdges.size === edgeChecks.length) {
       return true;
     }
   }
@@ -192,9 +198,47 @@ function hasWinningPath() {
   return false;
 }
 
+function hasSinglePlayerWin() {
+  return hasWinningPathFor("correct", [
+    { key: "left", check: isOnLeftEdge },
+    { key: "right", check: isOnRightEdge },
+    { key: "bottom", check: isOnBottomEdge }
+  ]);
+}
+
+function hasPlayerOneWin() {
+  return hasWinningPathFor("correct", [
+    { key: "left", check: isOnLeftEdge },
+    { key: "right", check: isOnRightEdge },
+    { key: "bottom", check: isOnBottomEdge }
+  ]);
+}
+
+function hasPlayerTwoWin() {
+  return hasWinningPathFor("player-two", [
+    { key: "left", check: isOnLeftEdge },
+    { key: "right", check: isOnRightEdge },
+    { key: "bottom", check: isOnBottomEdge }
+  ]);
+}
+
 function updateProgress() {
-  const answeredCount = cells.filter((cell) => cell.state !== "available").length;
-  progressTextElement.textContent = `${answeredCount} / ${cells.length} zodpovězeno`;
+  return cells.filter((cell) => cell.state !== "available").length;
+}
+
+function updateModeTexts() {
+  if (gameMode === "single") {
+    modeDescriptionElement.textContent = "Jeden hráč propojuje levou, pravou a spodní hranu.";
+    goalTextElement.textContent = "Propojit levou, pravou a spodní hranu";
+    turnTextElement.textContent = "Sólo hráč";
+    winBannerElement.textContent = "Jupí! Vyhrál/a jsi!";
+    return;
+  }
+
+  modeDescriptionElement.textContent = "Dva hráči se střídají. Vyhrává ten, kdo jako první propojí levou, pravou a spodní hranu.";
+  goalTextElement.textContent = "Oba hráči: propojit levou, pravou a spodní hranu";
+  turnTextElement.textContent = currentPlayer === 1 ? "Hráč 1" : "Hráč 2";
+  winBannerElement.textContent = currentPlayer === 1 ? "Vyhrál hráč 1!" : "Vyhrál hráč 2!";
 }
 
 function renderBoard() {
@@ -387,29 +431,63 @@ function handleAnswerSubmit(event) {
   const question = questionDeck[activeCellId];
   const isCorrect = question.answers.some((answer) => normalizeAnswer(answer) === userAnswer);
   const cell = getCellById(activeCellId);
+  const answeringPlayer = currentPlayer;
 
-  cell.state = isCorrect ? "correct" : "wrong";
+  if (gameMode === "single") {
+    cell.state = isCorrect ? "correct" : "wrong";
+  } else {
+    cell.state = isCorrect ? (answeringPlayer === 1 ? "correct" : "player-two") : "wrong";
+  }
+
   closeQuestion();
   renderBoard();
 
-  if (isCorrect) {
-    if (hasWinningPath()) {
+  if (gameMode === "single") {
+    if (isCorrect) {
+      if (hasSinglePlayerWin()) {
+        gameFinished = true;
+        setWinBannerVisible(true);
+        updateModeTexts();
+        renderBoard();
+        setMessage("Vyhráno. Správnými odpověďmi se podařilo propojit všechny tři strany trojúhelníku.");
+      } else {
+        setMessage(`Správně. Pole ${cell.label} je tvoje.`);
+      }
+    } else {
+      setMessage(`Špatná odpověď. Pole ${cell.label} je zablokované.`);
+    }
+  } else if (isCorrect) {
+    const playerWon =
+      (answeringPlayer === 1 && hasPlayerOneWin()) ||
+      (answeringPlayer === 2 && hasPlayerTwoWin());
+
+    if (playerWon) {
       gameFinished = true;
       setWinBannerVisible(true);
+      currentPlayer = answeringPlayer;
+      updateModeTexts();
       renderBoard();
-      setMessage("Vyhráno. Správnými odpověďmi se podařilo propojit všechny tři strany trojúhelníku.");
+      setMessage(`Vyhrál hráč ${answeringPlayer}.`);
     } else {
-      setMessage(`Správně. Pole ${cell.label} je tvoje.`);
+      currentPlayer = answeringPlayer === 1 ? 2 : 1;
+      updateModeTexts();
+      setMessage(`Správně. Pole ${cell.label} získává hráč ${answeringPlayer}. Na tahu je hráč ${currentPlayer}.`);
     }
   } else {
-    setMessage(`Špatná odpověď. Pole ${cell.label} je zablokované.`);
+    currentPlayer = answeringPlayer === 1 ? 2 : 1;
+    updateModeTexts();
+    setMessage(`Špatná odpověď. Pole ${cell.label} je zablokované. Na tahu je hráč ${currentPlayer}.`);
   }
 
   const noMovesLeft = cells.every((candidate) => candidate.state !== "available");
   if (!gameFinished && noMovesLeft) {
     gameFinished = true;
     renderBoard();
-    setMessage("Už nezbývají žádná volná pole. Zkus novou hru a vytvoř spojení přes všechny tři strany.");
+    setMessage(
+      gameMode === "single"
+        ? "Už nezbývají žádná volná pole. Zkus novou hru a vytvoř spojení přes všechny tři strany."
+        : "Už nezbývají žádná volná pole. Nikdo tentokrát své spojení nedokončil."
+    );
   }
 }
 
@@ -418,9 +496,11 @@ function resetGame() {
   questionDeck = shuffle(currentQuestionSet).slice(0, REQUIRED_QUESTION_COUNT);
   activeCellId = null;
   gameFinished = false;
+  currentPlayer = 1;
   setWinBannerVisible(false);
+  updateModeTexts();
   renderBoard();
-  setMessage("Vyber libovolné pole a začni hrát.");
+  setMessage(gameMode === "single" ? "Vyber libovolné pole a začni hrát." : "Hráč 1 začíná. Vyberte první pole.");
   closeQuestion();
 }
 
@@ -479,6 +559,18 @@ adminToggleButtonElement.addEventListener("click", () => {
   const shouldShow = adminPanelElement.classList.contains("hidden");
   setAdminPanelVisible(shouldShow);
 });
+singlePlayerButtonElement.addEventListener("click", () => {
+  gameMode = "single";
+  singlePlayerButtonElement.className = "primary-button";
+  twoPlayerButtonElement.className = "secondary-button";
+  resetGame();
+});
+twoPlayerButtonElement.addEventListener("click", () => {
+  gameMode = "two";
+  singlePlayerButtonElement.className = "secondary-button";
+  twoPlayerButtonElement.className = "primary-button";
+  resetGame();
+});
 
 modalElement.addEventListener("click", (event) => {
   if (event.target === modalElement) {
@@ -494,4 +586,5 @@ if (questionSetFromUrl) {
 fillEditor(currentQuestionSet);
 updateShareLink(currentQuestionSet);
 setAdminPanelVisible(false);
+updateModeTexts();
 resetGame();

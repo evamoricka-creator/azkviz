@@ -3,22 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AZ kvíz pro jednoho hráče</title>
+  <title>AZ kvíz</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="app">
     <section class="hero">
       <p class="eyebrow">Vědomostní hra pro jednoho hráče</p>
-      <h1>AZ kvíz sólo</h1>
+      <h1>AZ kvíz</h1>
       <p class="intro">
         Klikni na šestiúhelník, odpověz na otázku a snaž se propojit levou, pravou i spodní stranu trojúhelníku
         pomocí správně zodpovězených polí.
       </p>
       <div class="legend">
         <span><i class="swatch available"></i> Volné pole</span>
-        <span><i class="swatch correct"></i> Správně</span>
+        <span><i class="swatch correct"></i> Hráč 1 / sólo</span>
+        <span><i class="swatch player-two"></i> Hráč 2</span>
         <span><i class="swatch wrong"></i> Špatně</span>
+      </div>
+    </section>
+
+    <section class="mode-panel">
+      <div>
+        <p class="panel-label">Režim hry</p>
+        <p id="modeDescription" class="panel-value">Vyber, jestli bude hrát 1 nebo 2 hráči.</p>
+      </div>
+      <div class="mode-actions">
+        <button id="singlePlayerButton" class="primary-button" type="button">1 hráč</button>
+        <button id="twoPlayerButton" class="secondary-button" type="button">2 hráči</button>
       </div>
     </section>
 
@@ -27,12 +39,12 @@
 
       <div class="status-panel">
         <div>
-          <p class="panel-label">Postup</p>
-          <p id="progressText" class="panel-value">0 / 28 zodpovězeno</p>
+          <p class="panel-label">Cíl</p>
+          <p id="goalText" class="panel-value">Propojit levou, pravou a spodní hranu</p>
         </div>
         <div>
-          <p class="panel-label">Cíl</p>
-          <p class="panel-value">Propojit levou, pravou a spodní hranu</p>
+          <p class="panel-label">Tah</p>
+          <p id="turnText" class="panel-value">Sólo hráč</p>
         </div>
         <button id="resetButton" class="reset-button" type="button">Nová hra</button>
       </div>
